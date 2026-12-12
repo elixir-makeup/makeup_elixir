@@ -56,6 +56,27 @@ defmodule ElixirLexerTokenizerTestSnippet do
       assert lex("...(foo@bar)> ") == [{:generic_prompt, %{selectable: false}, "...(foo@bar)> "}]
     end
 
+    test "supports non-ASCII characters between the parentheses" do
+      assert lex("iex(josé@host)> ") == [
+               {:generic_prompt, %{selectable: false}, "iex(josé@host)> "}
+             ]
+
+      assert lex("...(josé@host)> ") == [
+               {:generic_prompt, %{selectable: false}, "...(josé@host)> "}
+             ]
+
+      # Not a prompt
+      assert lex("iex(é)") == [
+               {:name, %{}, "iex"},
+               {:punctuation, %{group_id: "group-1"}, "("},
+               {:name, %{}, "é"},
+               {:punctuation, %{group_id: "group-1"}, ")"}
+             ]
+
+      # Inside a string, after a newline
+      assert lex("\"a\n...(é\"") == [{:string, %{}, "\"a\n...(é\""}]
+    end
+
     test "parses multiline iex prompt correctly" do
       source = """
       iex> x = [
